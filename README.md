@@ -1,10 +1,11 @@
 <!-- TITLE -->
-# Positional Encoding Benchmark for Time Series Classification
+## Positional Encoding Benchmark for Time Series Classification
 
-[![arXiv](https://img.shields.io/badge/arXiv-2502.12370-b31b1b.svg)](https://arxiv.org/abs/2502.12370)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/release/python-3100/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.4.1-ee4c2c.svg)](https://pytorch.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![arXiv](https://img.shields.io/badge/arXiv-2502.12370-b31b1b.svg)](https://arxiv.org/abs/2502.12370)
 
 This repository provides a comprehensive evaluation framework for positional encoding methods in transformer-based time series models, along with implementations and benchmarking results.
 
@@ -70,9 +71,34 @@ python examples/run_benchmark.py
 python examples/run_benchmark.py --config path/to/custom_config.yaml
 ```
 
+## Usage 
+```python
+from encodings.positional_encodings import PE_Name
+from models.transformer import TimeSeriesTransformer
+
+# Use in transformer
+model = TimeSeriesTransformer(
+        input_timesteps= SEQ_LENGTH,         # Sequence length
+        in_channels= INPUT_CHANNELS,         # Number of input channels
+        patch_size=PATCH_SIZE,               # Patch size for embedding
+        embedding_dim=EMBED_DIM.             # Embedding dimension
+        num_transformer_layers=NUM_LAYERS,   # Number of transformer layers (4, 8, etc.)
+        num_heads=N_HEADS,                   # Number of attention heads
+        num_layers=NUM_LAYERS,               # Number of transformer layers
+        dim_feedforward=DIM_FF,              # Feedforward dimension
+        dropout=DROPOUT,                     # Dropout rate (0.1, 0.2, etc.)
+        num_classes= NUM_CLASSES             # Number of output classes
+        pos_encoding='PE_Name',              # Positional encoding type
+    )
+
+# Forward pass
+x = torch.randn(BATCH_SIZE, SEQ_LENGTH, INPUT_CHANNELS)  # (batch, sequence, features)
+output = model(x)
+```
+
 ## Results
 
-Our experimental evaluation encompasses eight distinct positional encoding methods tested across eleven diverse time series datasets using two transformer architectures.
+Our experimental evaluation encompasses ten distinct positional encoding methods tested across eleven diverse time series datasets using two transformer architectures.
 
 ### Key Findings
 
@@ -86,9 +112,9 @@ Our experimental evaluation encompasses eight distinct positional encoding metho
 - **Patch Embedding**: More balanced performance among top methods
 
 #### 🏆 Average Rankings
-- **SPE**: 1.727 (batch norm), 2.090 (patch embed)
-- **TUPE**: 1.909 (batch norm), 2.272 (patch embed)
-- **T-PE**: 2.636 (batch norm), 2.363 (patch embed)
+- **SPE**: 1.727 (TST), 2.090 (patch embed)
+- **TUPE**: 1.909 (TST), 2.272 (patch embed)
+- **T-PE**: 2.636 (TST), 2.363 (patch embed)
 
 ### Performance Analysis
 

@@ -45,6 +45,82 @@ class tAPE(nn.Module):
     def forward(self, x):
         x = x + self.pe[:, :x.size(1)]
         return self.dropout(x)
+    
+class RotaryPositionalEncoding(nn.Module):
+    """Rotary Position Embedding (RoPE) - used in models like LLaMA"""
+    def __init__(self, d_model, dropout=0.1, max_len=5000):
+        super(RotaryPositionalEncoding, self).__init__()
+        self.dropout = nn.Dropout(p=dropout)
+        self.d_model = d_model
+
+        # Create frequency matrix
+        inv_freq = 1.0 / (10000 ** (torch.arange(0, d_model, 2).float() / d_model))
+        self.register_buffer('inv_freq', inv_freq)
+
+    def forward(self, x):
+        seq_len = x.shape[1]
+        device = x.device
+
+        # Generate position indices
+        position = torch.arange(seq_len, device=device).float()
+
+        # Create frequency matrix for all positions
+        freqs = torch.outer(position, self.inv_freq)
+        freqs = torch.cat([freqs, freqs], dim=-1)
+
+        # Apply rotary embedding
+        cos_freqs = freqs.cos()
+        sin_freqs = freqs.sin()
+
+        # Reshape for broadcasting
+        cos_freqs = cos_freqs.unsqueeze(0).expand(x.shape[0], -1, -1)
+        sin_freqs = sin_freqs.unsqueeze(0).expand(x.shape[0], -1, -1)
+
+        # Apply rotation
+        x_rotated = self.apply_rotary_pos_emb(x, cos_freqs, sin_freqs)
+        return self.dropout(x_rotated)
+
+    def apply_rotary_pos_emb(self, x, cos, sin):
+        # Split the last dimension in half
+        x1, x2 = x[..., ::2], x[..., 1::2]
+
+        # Apply rotation
+        rotated = torch.zeros_like(x)
+        rotated[..., ::2] = x1 * cos[..., ::2] - x2 * sin[..., ::2]
+        rotated[..., 1::2] = x1 * sin[..., 1::2] + x2 * cos[..., 1::2]
+
+        return rotated
+
+class RelativePositionalEncoding(nn.Module):
+    """Relative Positional Encoding - focuses on relative distances between tokens"""
+    def __init__(self, d_model, dropout=0.1, max_len=5000):
+        super(RelativePositionalEncoding, self).__init__()
+        self.dropout = nn.Dropout(p=dropout)
+        self.d_model = d_model
+        self.max_len = max_len
+
+        # Learnable relative position embeddings
+        self.relative_positions = nn.Parameter(
+            torch.randn(2 * max_len - 1, d_model) * 0.02
+        )
+
+    def forward(self, x):
+        batch_size, seq_len, d_model = x.shape
+
+        # Create relative position matrix
+        positions = torch.arange(seq_len, device=x.device)
+        relative_positions = positions[:, None] - positions[None, :]
+        relative_positions += self.max_len - 1  # Shift to positive indices
+
+        # Get relative position embeddings
+        rel_pos_emb = self.relative_positions[relative_positions]
+
+        # Average the relative position embeddings for each position
+        pos_encoding = rel_pos_emb.mean(dim=1).unsqueeze(0).expand(batch_size, -1, -1)
+
+        x = x + pos_encoding
+        return self.dropout(x)
+    
 
 class AbsolutePositionalEncoding(nn.Module):
     def __init__(self, d_model, dropout=0.1, max_len=1024, scale_factor=1.0):
