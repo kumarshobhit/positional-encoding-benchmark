@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
-from positional_encodings import get_pos_encoder
-
+from src.encodings.positional_encodings import get_pos_encoder
 class TimeSeriesPatchEmbeddingLayer(nn.Module):
     def __init__(self, in_channels, patch_size, embedding_dim, input_timesteps, pos_encoding='fixed'):
         super().__init__()

@@ -3,6 +3,7 @@ import yaml
 import torch
 import torch.nn as nn
 import logging
+import numpy as np
 from pathlib import Path
 
 from src.load_data import get_dataset
@@ -38,7 +39,6 @@ def get_model(config, input_dim, num_classes):
             dim_feedforward=config['model']['dim_feedforward'],
             dropout=config['model']['dropout'],
             pos_encoding=config['model']['encoding'],
-            num_classes=num_classes
         )
     return model
 
@@ -52,15 +52,20 @@ def train_epoch(model, train_loader, criterion, optimizer, device):
     for batch_idx, (data, target) in enumerate(train_loader):
         data, target = data.to(device), target.to(device)
         optimizer.zero_grad()
-        output = model(data)
-        loss = criterion(output, target)
+        # Create padding mask (assuming 0 is the padding value)
+        padding_masks = (data != 0).all(dim=-1)
+        output = model(data, padding_masks=padding_masks)
+        print(f"Output shape: {output.shape}")
+        print(f"Original target shape: {target.shape}")
+        target_indices = target.argmax(dim=1)  # Convert one-hot to class indices
+        loss = criterion(output,target_indices.long())
         loss.backward()
         optimizer.step()
         
         total_loss += loss.item()
         _, predicted = output.max(1)
         total += target.size(0)
-        correct += predicted.eq(target).sum().item()
+        correct += predicted.eq(target_indices).sum().item()
         
     accuracy = 100. * correct / total
     return total_loss / len(train_loader), accuracy
@@ -158,7 +163,7 @@ def load_best_checkpoint(model, config):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, default='config/config.yaml')
+    parser.add_argument('--config', type=str, default='src/config/config.yaml')
     args = parser.parse_args()
 
     # Load configuration
@@ -170,6 +175,10 @@ def main():
     
     # Create model
     input_dim = data[0].shape[2]  # X_train.shape[2]
+
+    if isinstance(data[1], np.ndarray):
+        data = (data[0], torch.from_numpy(data[1]), *data[2:])
+
     num_classes = len(torch.unique(data[1]))  # unique values in y_train
     model = get_model(config, input_dim, num_classes)
 

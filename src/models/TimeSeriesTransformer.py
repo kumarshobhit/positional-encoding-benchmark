@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from patch_embedding_layer import TimeSeriesPatchEmbeddingLayer
+from . import patch_embedding_layer as TimeSeriesPatchEmbeddingLayer
 
 class TimeSeriesTransformer(nn.Module):
     def __init__(self, input_timesteps, in_channels, patch_size, embedding_dim, pos_encoding='fixed', num_transformer_layers=6, num_heads=8, dim_feedforward=128, dropout=0.1, num_classes=2):

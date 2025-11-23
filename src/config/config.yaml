@@ -1,6 +1,6 @@
 model:
   type: 'batch_norm'  # or 'patch_embed'
-  encoding: 'tupe'    # ['pe', 'lpe', 'rpe', 'tape', 'erpe', 'tupe', 'convspe', 't-pe']
+  encoding: 'fixed'    # ['pe', 'lpe', 'rpe', 'tape', 'erpe', 'tupe', 'convspe', 't-pe']
   input_timesteps: 100
   patch_size: 16
   embedding_dim: 128
@@ -16,4 +16,4 @@ training:
   device: 'cuda'
 
 dataset:
-  name: 'Sleep'
+  name: 'UniMiB SHAR'

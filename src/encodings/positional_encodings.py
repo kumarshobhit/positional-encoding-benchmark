@@ -12,11 +12,18 @@ class FixedPositionalEncoding(nn.Module):
         div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
         pe[:, 0::2] = torch.sin(position * div_term)
         pe[:, 1::2] = torch.cos(position * div_term)
-        pe = pe.unsqueeze(0).transpose(0, 1)
+        pe = pe.unsqueeze(0)
         self.register_buffer('pe', pe)
 
     def forward(self, x):
-        x = x + self.pe[:x.size(0), :]
+        # print(f"Input tensor x shape: {x.shape}")
+        # print(f"Positional encoding tensor pe shape: {self.pe.shape}")
+        # print(f"Sliced positional encoding shape: {self.pe[:x.size(1), :].shape}")
+        pe = self.pe[:, :x.size(1), :].expand(x.size(0), -1, -1)
+        # print(f"Sliced positional encoding shape: {self.pe[:, :x.size(1), :].shape}")
+        # print(f"Expanded positional encoding shape: {pe.shape}")
+        x = x + pe
+        # x = x + self.pe[:x.size(0), :]
         return self.dropout(x)
 
 class LearnedPositionalEncoding(nn.Module):
@@ -211,7 +218,7 @@ class SineSPE(nn.Module):
 
     def _generate_sine_encoding(self):
         position = torch.arange(self.max_len).unsqueeze(1).float()
-        div_term = torch.exp(torch.arange(0, self.in_features, 2).float() * -(math.log(10000.0) / self.in_features))
+        div_term = torch.exp(torch.arange(0, int(self.in_features), 2).float() * -(math.log(10000.0) / self.in_features))
         encoding = torch.zeros(self.max_len, self.in_features)
         encoding[:, 0::2] = torch.sin(position * div_term)
         encoding[:, 1::2] = torch.cos(position * div_term)
@@ -280,5 +287,7 @@ def get_pos_encoder(pos_encoding):
         return tAPE
     elif pos_encoding == 'absolute':
         return AbsolutePositionalEncoding
+    elif pos_encoding == 'sinespe':  # Add SineSPE support
+        return SineSPE
     else:
         raise ValueError(f"Unknown positional encoding type: {pos_encoding}")
