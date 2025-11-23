@@ -12,7 +12,7 @@ class FixedPositionalEncoding(nn.Module):
         div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
         pe[:, 0::2] = torch.sin(position * div_term)
         pe[:, 1::2] = torch.cos(position * div_term)
-        pe = pe.unsqueeze(0)
+        pe = pe.unsqueeze(0) # Shape (max_len, 1, d_model)
         self.register_buffer('pe', pe)
 
     def forward(self, x):
@@ -213,8 +213,10 @@ class SineSPE(nn.Module):
         super(SineSPE, self).__init__()
         self.in_features = in_features
         self.max_len = max_len
-        self.position = nn.Parameter(torch.zeros(1, max_len, in_features))
+        # self.position = nn.Parameter(torch.zeros(1, max_len, in_features))
         self.register_buffer('sine', self._generate_sine_encoding())
+        self.dropout = nn.Dropout(0.1)
+
 
     def _generate_sine_encoding(self):
         position = torch.arange(self.max_len).unsqueeze(1).float()
@@ -222,11 +224,12 @@ class SineSPE(nn.Module):
         encoding = torch.zeros(self.max_len, self.in_features)
         encoding[:, 0::2] = torch.sin(position * div_term)
         encoding[:, 1::2] = torch.cos(position * div_term)
-        return encoding
-
-    def forward(self, seq_len):
-        return self.sine[:seq_len, :].unsqueeze(0)  # Shape: (1, seq_len, in_features)
-
+        return encoding.unsqueeze(1)
+    
+    def forward(self, x):
+        # This implementation assumes batch_first=False (from TSTransformerEncoder)
+        x = x + self.sine[:x.size(0), :]
+        return self.dropout(x)
 
 class ConvSPE(nn.Module):
     def __init__(self, num_heads, in_features, kernel_size=3, num_realizations=1):
@@ -289,5 +292,7 @@ def get_pos_encoder(pos_encoding):
         return AbsolutePositionalEncoding
     elif pos_encoding == 'sinespe':  # Add SineSPE support
         return SineSPE
+    elif pos_encoding == 'convspe':  # Add ConvSPE support
+        return ConvSPE
     else:
         raise ValueError(f"Unknown positional encoding type: {pos_encoding}")

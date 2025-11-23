@@ -31,7 +31,7 @@ class TransformerBatchNormEncoderLayer(nn.Module):
         return src
 
 class TSTransformerEncoder(nn.Module):
-    def __init__(self, feat_dim, max_len, d_model, n_heads, num_layers, dim_feedforward, dropout=0.1, pos_encoding='fixed', activation='gelu', norm='BatchNorm', freeze=False):
+    def __init__(self, feat_dim, max_len, d_model, n_heads, num_layers, dim_feedforward, num_classes, dropout=0.1, pos_encoding='fixed', activation='gelu', norm='BatchNorm', freeze=False):
         super(TSTransformerEncoder, self).__init__()
 
         self.max_len = max_len
@@ -39,7 +39,7 @@ class TSTransformerEncoder(nn.Module):
         self.n_heads = n_heads
 
         self.project_inp = nn.Linear(feat_dim, d_model)
-        self.pos_enc = get_pos_encoder(pos_encoding)(d_model,dropout=dropout*(1.0 - freeze),max_len=max_len)
+        self.pos_enc = get_pos_encoder(pos_encoding)(d_model,max_len=max_len)
 
         if norm == 'LayerNorm':
             encoder_layer = nn.TransformerEncoderLayer(d_model, self.n_heads, dim_feedforward, dropout*(1.0 - freeze), activation=activation)
@@ -48,7 +48,7 @@ class TSTransformerEncoder(nn.Module):
 
         self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers)
 
-        self.output_layer = nn.Linear(d_model, feat_dim)
+        self.output_layer = nn.Linear(d_model, num_classes)
 
         self.act = _get_activation_fn(activation)
 
@@ -64,6 +64,8 @@ class TSTransformerEncoder(nn.Module):
         output = self.act(output)
         output = output.permute(1, 0, 2)
         output = self.dropout1(output)
+        # Mean pooling over sequence dimension
+        output = output.mean(dim=1)
         output = self.output_layer(output)
         return output
 

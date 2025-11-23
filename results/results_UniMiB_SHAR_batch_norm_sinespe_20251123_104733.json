@@ -1,0 +1,37 @@
+{
+    "timestamp": "2025-11-23T10:47:33.477593",
+    "config": {
+        "model": {
+            "type": "batch_norm",
+            "encoding": "sinespe",
+            "input_timesteps": 100,
+            "patch_size": 16,
+            "embedding_dim": 128,
+            "num_layers": 4,
+            "num_heads": 8,
+            "dim_feedforward": 256,
+            "dropout": 0.1
+        },
+        "training": {
+            "batch_size": 32,
+            "learning_rate": 0.001,
+            "epochs": 100,
+            "device": "cuda"
+        },
+        "dataset": {
+            "name": "UniMiB SHAR"
+        }
+    },
+    "results": {
+        "test_accuracy": 69.81627296587926,
+        "best_val_accuracy": 64.71801925722146
+    },
+    "model_details": {
+        "name": "TSTransformerEncoder",
+        "total_parameters": 531337,
+        "trainable_parameters": 531337,
+        "input_dim": 1,
+        "num_classes": 9,
+        "sequence_len": 151
+    }
+}

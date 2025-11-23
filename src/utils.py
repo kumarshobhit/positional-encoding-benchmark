@@ -1,9 +1,9 @@
 import torch
 
 def get_dataloaders(X_train, Y_train, X_valid, Y_valid, X_test, Y_test, batch_size=32):
-    train_data = torch.utils.data.TensorDataset(torch.Tensor(X_train), torch.Tensor(Y_train))
-    valid_data = torch.utils.data.TensorDataset(torch.Tensor(X_valid), torch.Tensor(Y_valid))
-    test_data = torch.utils.data.TensorDataset(torch.Tensor(X_test), torch.Tensor(Y_test))
+    train_data = torch.utils.data.TensorDataset(torch.tensor(X_train, dtype=torch.float32), torch.tensor(Y_train, dtype=torch.long))
+    valid_data = torch.utils.data.TensorDataset(torch.tensor(X_valid, dtype=torch.float32), torch.tensor(Y_valid, dtype=torch.long))
+    test_data = torch.utils.data.TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.tensor(Y_test, dtype=torch.long))
 
     train_loader = torch.utils.data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
     valid_loader = torch.utils.data.DataLoader(valid_data, batch_size=batch_size, shuffle=False)
