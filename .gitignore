@@ -271,3 +271,8 @@ $RECYCLE.BIN/
 UniMiB-SHAR.zip
 UniMiB-SHAR/
 unimib_adl_load_dataset.py
+checkpoints/
+MelbournePedestrian.zip
+checkpoints/
+results/
+plots/

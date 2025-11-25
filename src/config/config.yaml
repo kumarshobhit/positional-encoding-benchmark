@@ -16,4 +16,4 @@ training:
   device: 'cuda'
 
 dataset:
-  name: 'Sleep'
+  name: 'UniMiB SHAR'
